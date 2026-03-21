@@ -1,0 +1,40 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+    name: nginx
+
+- name: Test nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  register: __nginx_status
+  failed_when: __nginx_status.rc != 0
+  changed_when: false
+
+- name: Start and enable nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Configure firewall
+  tags: firewall
+  block:
+    - name: Install iptables dependencies
+      ansible.builtin.apt:
+        name: "{{ __nginx_iptables_dependencies }}"
+        state: present
+
+    - name: Allow HTTP and HTTPS traffic
+      ansible.builtin.iptables:
+        chain: INPUT
+        protocol: tcp
+        destination_ports: "{{ __nginx_ports }}"
+        ctstate: NEW
+        jump: ACCEPT
+
+    - name: Save current state of the firewall in system file
+      community.general.iptables_state:
+        state: saved
+        path: /etc/iptables/rules.v4

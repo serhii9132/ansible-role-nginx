@@ -1,0 +1,19 @@
+---
+driver:
+  name: molecule-proxmox
+  options:
+    proxmox_secrets: $HOME/.molecule/proxmox-secrets.yml
+    full: true
+
+platforms:
+  - name: "molecule-${os}"
+    template_name: ${os}-tmp
+    ipconfig:
+      ipconfig0: 'ip=dhcp'
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_VERBOSITY: 3
+  lint:
+    name: "ansible-lint"

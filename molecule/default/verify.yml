@@ -1,0 +1,45 @@
+---
+- name: Verify
+  gather_facts: false
+  hosts: all
+  tasks:
+    - name: Populate service facts
+      ansible.builtin.service_facts:
+
+    - name: Check if the Nginx service is running
+      ansible.builtin.assert:
+        that:
+          - "'nginx.service' in ansible_facts.services"
+          - "ansible_facts.services['nginx.service'].state == 'running'"
+          - "ansible_facts.services['nginx.service'].status == 'enabled'"
+        fail_msg: "Nginx is not running or not enabled on boot"
+        success_msg: "Nginx is running and enabled"
+
+    - name: Check if Nginx is listening on port 80
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 80
+        state: started
+        timeout: 5
+      register: __port_check
+
+    - name: Assert that port 80 is open
+      ansible.builtin.assert:
+        that:
+          - __port_check is success
+        fail_msg: "TEST FAILED: Port 80 is not listening"
+        success_msg: "TEST PASSED: Nginx is listening on port 80"
+
+    - name: Check if Nginx serves HTTP traffic
+      ansible.builtin.uri:
+        url: http://localhost
+        return_content: true
+      register: __webpage_content
+
+    - name: Assert that HTTP response is successful
+      ansible.builtin.assert:
+        that:
+          - __webpage_content.status == 200
+          - "'Welcome to nginx!' in __webpage_content.content"
+        fail_msg: "TEST FAILED: Nginx returned HTTP {{ __webpage_content.status }}"
+        success_msg: "TEST PASSED: Nginx returned HTTP {{ __webpage_content.status }}"
