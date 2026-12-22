@@ -1,8 +1,0 @@
----
-__nginx_iptables_dependencies:
-  - iptables
-  - iptables-persistent
-
-__nginx_ports:
-  - 80
-  - 443
